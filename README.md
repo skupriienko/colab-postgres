@@ -1,6 +1,34 @@
-# Python-Colab-Postgres
-some usefull tools for Python
+# colab-postgres
 
-## Google Colab with PostgreSQL and Python to write 1 million rows
 ![Google_Colab_Python_with_PostgreSQL](images/Google_Colab_Python_with_PostgreSQL.png)
-- https://github.com/skupriienko/Python-Tools/blob/master/Colab_PostgreSQL_Python.ipynb
+
+Setting up a local PostgreSQL instance and bulk-loading 1 million rows from Google Colab often stalls on service initialization, connection strings, and slow row-by-row `INSERT` loops. `colab-postgres` provides a tested Colab notebook (`Colab_PostgreSQL_Python.ipynb`) showing how to spin up PostgreSQL and write 1 million rows efficiently from Python.
+
+## Quickstart
+
+Inspect the notebook structure locally without needing a live database:
+
+```bash
+python examples/quickstart.py
+```
+
+Or open [Colab_PostgreSQL_Python.ipynb](Colab_PostgreSQL_Python.ipynb) in Google Colab / JupyterLab.
+
+## Technical Architecture & Specialist Reference
+
+- **Notebook (`Colab_PostgreSQL_Python.ipynb`)**: `nbformat >= 4` Jupyter notebook covering PostgreSQL service setup, schema creation, and bulk Python-to-PostgreSQL ingestion.
+- **Visual Walkthrough (`images/`)**: Step-by-step screenshots of the Colab execution flow.
+- **Offline Validation (`tests/test_notebook.py`)**: Verifies notebook JSON integrity and SQL/Python driver presence without requiring a running database.
+
+## When NOT to Use
+
+- Do not use an ephemeral in-notebook PostgreSQL instance for persistent production workloads; use a managed PostgreSQL database instead.
+- Do not hardcode production database credentials inside notebook cells.
+
+## Maintainer
+
+Serhii Kupriienko (@skupriienko) — https://github.com/skupriienko · https://skupriienko.github.io/
+
+## License
+
+See [LICENSE](LICENSE).
