@@ -16,4 +16,8 @@ def test_notebook_is_valid_nbformat_json() -> None:
         for c in data["cells"]
         if c.get("cell_type") == "code"
     )
-    assert "psycopg2" in code_sources or "sqlalchemy" in code_sources or "CREATE" in code_sources.upper()
+    assert (
+        "psycopg2" in code_sources
+        or "sqlalchemy" in code_sources
+        or "CREATE" in code_sources.upper()
+    )
