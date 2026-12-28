@@ -1,80 +1,75 @@
-# Architecture — colab-postgres
+# Architecture — `colab-postgres`
 
-## Overview
+`colab-postgres` is a curated heritage Jupyter notebook repository demonstrating how to install PostgreSQL inside an ephemeral Google Colab environment and bulk-load **1 million rows** from Python (`Colab_PostgreSQL_Python.ipynb`), accompanied by step-by-step screenshots (`images/`) and an offline notebook-integrity test suite (`tests/test_notebook.py`).
 
-`colab-postgres` is structured as a modular, locally verifiable heritage repository following strict separation between data ingestion/parsing, deterministic core logic, and output serialization/reporting.
-
-## System Pipeline
+## Repository Pipeline
 
 ```text
-+--------------------+     +-----------------------+     +----------------------+
-|   Inputs / Specs   | --> |   Core Logic / Parse  | --> |  Verified Outputs    |
-| (files, args, API) |     | (deterministic rules) |     | (JSON, CSV, CLI/MCP) |
-+--------------------+     +-----------------------+     +----------------------+
-                                       |
-                                       v
-                           +-----------------------+
-                           |  Validation & Guards  |
-                           | (bounds, schema, SHA) |
-                           +-----------------------+
+  Colab_PostgreSQL_Python.ipynb (nbformat >= 4)
+        |
+        +--> 1. Ephemeral PostgreSQL service initialization
+        +--> 2. Schema creation & Python bulk-load (1M rows)
+        +--> 3. Visual walkthrough screenshots (images/)
+        |
+        v
+  Offline Verification: tests/test_notebook.py + examples/quickstart.py
 ```
 
-## Module Responsibilities
+## Artifact Inventory
 
-| Layer | Responsibility | Failure Boundary |
-| :--- | :--- | :--- |
-| Input / Parser | Reads local files, CLI flags, or structured payloads | Fails closed on malformed input or missing paths |
-| Core Engine | Applies deterministic domain logic and invariants | Pure functions; no silent exception swallowing |
-| Output / Export | Formats UTF-8 CSV, Markdown, JSON, or MCP responses | Atomic writes and deterministic ordering |
-| Verification | Automated tests and offline quickstart fixtures | CI-reproducible with zero external credentials |
+| Path | Role | Offline Testable? |
+| :--- | :--- | :---: |
+| `Colab_PostgreSQL_Python.ipynb` | Main walkthrough notebook (1M-row Postgres bulk load) | Yes (`nbformat` JSON check) |
+| `images/Google_Colab_Python_with_PostgreSQL.png` | Visual walkthrough header & flow | Static asset |
+| `examples/quickstart.py` | Local notebook inspection script (no live DB required) | Yes |
+| `tests/test_notebook.py` | Validates notebook JSON structure and SQL/Python driver presence | Yes |
 
-## Data Flow & Design Principles
+## Design & Preservation Principles
 
-- **Offline-First:** Core functionality executes locally without requiring live third-party services.
-- **Clean Boundaries:** Parsing, computation, and I/O remain decoupled for straightforward unit testing.
-- **Explicit Errors:** Invalid inputs raise descriptive exceptions rather than silently producing corrupted output.
-- **Minimal Dependencies:** Relies on standard library primitives and well-maintained ecosystem packages.
-- **Documentation Sync:** Architecture diagrams and CLI/API tables stay aligned with repository entry points.
+1. **Offline Verifiability:** `examples/quickstart.py` and `tests/test_notebook.py` inspect the notebook JSON without spinning up a live PostgreSQL daemon.
+2. **Ephemeral Scope:** The notebook targets learning and quick benchmarking inside Colab—not persistent production databases.
+3. **Modern 2026 Pointers:** README and competitive research point users doing analytical workloads toward `DuckDB`, `Polars`, and `psycopg3 COPY`.
 
 ## Failure Modes & Effects Analysis (AIAG-VDA FMEA)
 
-| ID | Failure Mode | Effect | S | O | D | Action Priority | Mitigation |
+| ID | Failure Mode | Effect | S | O | D | AP | Mitigation |
 | :--- | :--- | :--- | :-: | :-: | :-: | :-: | :--- |
-| F-01 | Malformed or unexpected input format | Parse error or incorrect output | 7 | 4 | 2 | Medium | Validate schema/inputs up front; fail closed |
-| F-02 | Missing optional runtime dependency | Feature unavailable at runtime | 5 | 4 | 2 | Low | Guard optional imports and provide clear install hint |
-| F-03 | Upstream markup or spec drift | Selector or contract mismatch | 6 | 4 | 3 | Medium | Pin offline test fixtures and surface explicit errors |
-| F-04 | Unbounded resource usage on large input | High latency or memory spike | 6 | 3 | 2 | Low | Enforce explicit timeouts and input size caps |
-| F-05 | Silent exception or partial write | Corrupted output artifact | 8 | 2 | 2 | Low | Propagate errors and avoid partial overwrite |
+| CP-01 | Ephemeral Colab instance resets | Loaded 1M rows lost | 7 | 5 | 2 | Med | Document non-production scope; use managed Postgres |
+| CP-02 | Hardcoded credentials in notebook cell | Credential leak if pushed | 9 | 3 | 2 | High | Use env vars / ephemeral local auth only |
+| CP-03 | Slow row-by-row `INSERT` loop | Notebook times out | 6 | 4 | 2 | Low | Use `COPY` protocol (`psycopg3` or `DuckDB`) |
+| CP-04 | Broken notebook JSON schema | Fails to open in Colab/Jupyter | 6 | 2 | 2 | Low | Verified by `tests/test_notebook.py` |
 
-## Extension Points
+## Operational Verification
 
-- Add new fixture-backed tests under `tests/` whenever introducing parser or engine rules.
-- Keep examples under `examples/` runnable offline so users can verify behavior in under 30 seconds.
-- Document breaking interface changes in `CHANGELOG.md` and update `README.md` Quickstart snippets.
+```bash
+# Inspect notebook offline (no PostgreSQL required)
+python examples/quickstart.py
 
-## See Also
+# Run offline integrity tests
+pytest -q tests/test_notebook.py
+```
+
+## Explicit Non-Goals
+
+- **Not a Production Database Deployment:** Do not use an in-notebook PostgreSQL daemon for persistent workloads.
+- **Not a Modern OLAP Engine:** For in-process analytics over CSV/Parquet in Colab, use `DuckDB` or `Polars`.
+
+## Related Documentation
 
 - [README](../README.md)
 - [Competitive Research](COMPETITIVE_RESEARCH.md)
+- [Notebook](../Colab_PostgreSQL_Python.ipynb)
+- [License](../LICENSE)
 
-## Security & Reliability Checklist
+## Compatibility Summary
 
-- Validate all external inputs (paths, CLI flags, XML/HTML payloads, JSON frames) before processing.
-- Reject untrusted path traversal segments and avoid dynamic code evaluation (`eval`/`exec`).
-- Pin explicit timeouts on any optional network operations (`<= 15` seconds by default).
-- Enforce deterministic sorting when emitting CSV, JSON, or Markdown artifacts to prevent noisy diffs.
-- Never embed credentials, tokens, or personal data in fixtures, logs, or committed configuration files.
+- Standard `nbformat >= 4` JSON compatible with Google Colab, JupyterLab, and VS Code notebooks.
+- Offline validation runs in Python `3.10+` without a running PostgreSQL server.
 
-## Troubleshooting Matrix
+## Bulk-Load Tuning Checklist
 
-| Symptom | Likely Cause | Resolution |
-| :--- | :--- | :--- |
-| ImportError on optional dependency | Extra not installed in active venv | Install optional extra or run pure-stdlib fallback |
-| Unexpected empty output | Input file empty or format mismatch | Run bundled quickstart fixture to verify parser |
-| Test failure after local edit | Behavior drift or broken contract | Inspect `pytest -q` traceback and restore invariant |
-| Slow execution on large file | Unbounded input or missing Rust build | Build optional Rust core or split large batch |
-
-## Changelog & Versioning Guidance
-
-- Follow Semantic Versioning (`MAJOR.MINOR.PATCH`) for CLI flags, public Python APIs, and output schemas.
-- Document every breaking change in `CHANGELOG.md` before tagging a release.
+1. Drop secondary indexes and foreign-key constraints before bulk loading 1M+ rows, then recreate them afterward.
+2. Prefer PostgreSQL `COPY` (`psycopg3` `cursor.copy()` or `DuckDB` `postgres_scanner`) over row-by-row `INSERT` loops.
+3. Use `UNLOGGED` tables only for ephemeral/reproducible loads that do not require WAL durability.
+4. Temporarily raise `maintenance_work_mem` when building large indexes immediately after ingestion.
+5. Never commit real database DSNs, passwords, or service-account tokens inside notebook cells.

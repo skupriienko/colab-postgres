@@ -26,19 +26,14 @@ Or open [Colab_PostgreSQL_Python.ipynb](Colab_PostgreSQL_Python.ipynb) in Google
 
 ## Competitive Comparison Matrix
 
-| Workflow | Best For | Notes |
-| :--- | :--- | :--- |
-| **`colab-postgres`** | 1M-row Postgres bulk load demo in Colab | Ephemeral single-notebook walkthrough |
-| **Modern 2026 stack** | `polars` / `duckdb` / `uv` | In-process columnar analytics without a Postgres daemon |
+| Workflow | `colab-postgres` | `psycopg3 COPY` + `Polars` | `DuckDB` (in-process) | `SQLite` |
+| :--- | :---: | :---: | :---: | :---: |
+| 1M-row Postgres bulk-load demo | Yes (Colab) | Yes (~1.5–3s) | Yes (postgres ext) | OLTP only |
+| Requires Postgres daemon | Yes (ephemeral) | Yes | No (serverless) | No (embedded) |
+| Columnar OLAP analytics | No | Via Polars | Yes | No |
+| Offline JSON notebook test | Yes (`test_notebook.py`) | Custom | Custom | Custom |
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/COMPETITIVE_RESEARCH.md](docs/COMPETITIVE_RESEARCH.md).
-
-| Dimension | `colab-postgres` | Ad-hoc Scripts | Heavyweight Platforms | Manual Workflow |
-| :--- | :---: | :---: | :---: | :---: |
-| Offline deterministic execution | Yes | Partial | No (cloud/JVM) | No |
-| Zero heavyweight runtime deps | Yes | Yes | No | N/A |
-| Structured verification / tests | Yes | Rarely | Complex setup | Error-prone |
-| Local CI / reproducible output | Yes | Unreliable | Vendor-locked | Manual |
 
 ## When NOT to Use
 
